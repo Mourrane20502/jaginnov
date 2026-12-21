@@ -87,12 +87,26 @@ async function ogImage() {
   console.log('✓ public/og-image.jpg');
 }
 
+function pngToIco(png) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(1, 4);
+  const entry = Buffer.alloc(16);
+  entry[0] = 32;
+  entry[1] = 32;
+  entry[2] = 0;
+  entry[3] = 0;
+  entry.writeUInt16LE(1, 4);
+  entry.writeUInt16LE(32, 6);
+  entry.writeUInt32LE(png.length, 8);
+  entry.writeUInt32LE(22, 12);
+  return Buffer.concat([header, entry, png]);
+}
+
 async function favicons() {
   const src = out('assets-src/logo.png');
-  for (const [file, size, pad] of [
-    ['public/favicon.png', 64, 4],
-    ['public/apple-touch-icon.png', 180, 14],
-  ]) {
+  const render = async (size, pad) => {
     const logo = await sharp(src)
       .trim()
       .resize(size - pad * 2, size - pad * 2, {
@@ -105,8 +119,21 @@ async function favicons() {
     const bg = Buffer.from(
       `<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${rx}" fill="#ffffff"/></svg>`,
     );
-    await sharp(bg).composite([{ input: logo, gravity: 'center' }]).png().toFile(out(file));
+    return sharp(bg).composite([{ input: logo, gravity: 'center' }]).png().toBuffer();
+  };
+
+  for (const [file, size, pad] of [
+    ['public/favicon-32x32.png', 32, 2],
+    ['public/favicon.png', 64, 4],
+    ['public/apple-touch-icon.png', 180, 14],
+  ]) {
+    const buf = await render(size, pad);
+    await writeFile(out(file), buf);
     console.log(`✓ ${file} (${size}×${size})`);
+    if (size === 32) {
+      await writeFile(out('public/favicon.ico'), pngToIco(buf));
+      console.log('✓ public/favicon.ico (32×32)');
+    }
   }
 }
 
