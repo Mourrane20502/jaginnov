@@ -87,6 +87,29 @@ async function ogImage() {
   console.log('✓ public/og-image.jpg');
 }
 
+async function favicons() {
+  const src = out('assets-src/logo.png');
+  for (const [file, size, pad] of [
+    ['public/favicon.png', 64, 4],
+    ['public/apple-touch-icon.png', 180, 14],
+  ]) {
+    const logo = await sharp(src)
+      .trim()
+      .resize(size - pad * 2, size - pad * 2, {
+        fit: 'contain',
+        background: { r: 255, g: 255, b: 255, alpha: 0 },
+      })
+      .png()
+      .toBuffer();
+    const rx = Math.round(size * 0.2);
+    const bg = Buffer.from(
+      `<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${rx}" fill="#ffffff"/></svg>`,
+    );
+    await sharp(bg).composite([{ input: logo, gravity: 'center' }]).png().toFile(out(file));
+    console.log(`✓ ${file} (${size}×${size})`);
+  }
+}
+
 async function main() {
   await rm(out('src/assets/images'), { recursive: true, force: true });
 
@@ -109,6 +132,7 @@ async function main() {
   console.log('✓ src/assets/images/manifest.json');
 
   await brandLogos();
+  await favicons();
   await ogImage();
 }
 
