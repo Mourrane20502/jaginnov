@@ -313,9 +313,10 @@ export const fr = {
         "J'accepte que mes données soient utilisées pour traiter ma demande, conformément à la loi 09-08 relative à la protection des données personnelles.",
     },
     otherSpecies: 'Autre',
-    honeypot: 'Ne pas remplir ce champ',
     submit: 'Envoyer la demande',
-    submitting: 'Envoi en cours…',
+    submitHint: 'Votre application e-mail s’ouvrira avec votre demande déjà rédigée : il ne vous restera qu’à l’envoyer.',
+    mailSubject: (species: string, name: string) => `Demande de devis : ${species} (${name})`,
+    mailIntro: 'Bonjour JAG INNOV,',
     errors: {
       nameRequired: 'Veuillez indiquer votre nom.',
       nameLength: 'Le nom doit contenir entre 2 et 100 caractères.',
@@ -329,13 +330,11 @@ export const fr = {
       messageLength: 'Le message doit contenir entre 10 et 2 000 caractères.',
       privacyRequired: 'Vous devez accepter le traitement de vos données pour envoyer le formulaire.',
       summary: 'Le formulaire contient des erreurs. Merci de vérifier les champs indiqués.',
-      network: "Impossible d'envoyer votre demande pour le moment. Vérifiez votre connexion ou écrivez-nous directement à sales@jaginnov.com.",
-      server: "Une erreur est survenue lors de l'envoi. Merci de réessayer ou de nous écrire à sales@jaginnov.com.",
     },
-    successTitle: 'Merci, votre demande est envoyée !',
-    successFallback: 'Notre équipe commerciale vous répondra dans les meilleurs délais.',
-    sendAnother: 'Envoyer une autre demande',
-    closeToast: 'Fermer le message',
+    successTitle: 'Votre demande est prête !',
+    successText:
+      "Votre application e-mail vient de s'ouvrir avec votre demande. Envoyez le message et notre équipe commerciale vous répondra dans les meilleurs délais. Rien ne s'est ouvert ? Écrivez-nous directement à sales@jaginnov.com.",
+    sendAnother: 'Préparer une autre demande',
   },
 
   notFound: {

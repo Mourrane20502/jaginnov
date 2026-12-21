@@ -3,11 +3,10 @@ import { useEffect, useRef } from 'react';
 import { fr } from '@/content/fr';
 
 interface SuccessMessageProps {
-  message: string;
   onReset: () => void;
 }
 
-export default function SuccessMessage({ message, onReset }: SuccessMessageProps) {
+export default function SuccessMessage({ onReset }: SuccessMessageProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -49,7 +48,7 @@ export default function SuccessMessage({ message, onReset }: SuccessMessageProps
       <h3 ref={headingRef} tabIndex={-1} className="mt-6 text-h3 outline-none">
         {fr.form.successTitle}
       </h3>
-      <p className="mt-3 max-w-md text-ink-600">{message}</p>
+      <p className="mt-3 max-w-md text-ink-600">{fr.form.successText}</p>
       <button
         type="button"
         onClick={onReset}

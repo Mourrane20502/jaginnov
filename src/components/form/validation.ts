@@ -9,10 +9,9 @@ export interface ContactValues {
   quantity: string;
   message: string;
   privacy: boolean;
-  website: string;
 }
 
-export type FieldName = Exclude<keyof ContactValues, 'website'>;
+export type FieldName = keyof ContactValues;
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
 export const fieldOrder: FieldName[] = ['name', 'company', 'email', 'phone', 'species', 'quantity', 'message', 'privacy'];
@@ -63,20 +62,4 @@ export function validateAll(values: ContactValues): FieldErrors {
     if (error) errors[name] = error;
   });
   return errors;
-}
-
-export interface ContactResponse {
-  success: boolean;
-  message: string;
-}
-
-export function isContactResponse(value: unknown): value is ContactResponse {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'success' in value &&
-    typeof value.success === 'boolean' &&
-    'message' in value &&
-    typeof value.message === 'string'
-  );
 }

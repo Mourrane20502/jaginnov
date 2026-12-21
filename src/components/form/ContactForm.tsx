@@ -1,12 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import FieldShell from '@/components/form/FieldShell';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/form/FloatingField';
 import SuccessMessage from '@/components/form/SuccessMessage';
-import Toast from '@/components/form/Toast';
 import {
   fieldOrder,
-  isContactResponse,
   validateAll,
   validateField,
   type ContactValues,
@@ -18,12 +16,32 @@ import { site } from '@/config/site';
 import { fr } from '@/content/fr';
 import { products } from '@/data/products';
 
-type Status = 'idle' | 'submitting' | 'success';
-
 const OTHER = 'autre';
 
 function emptyValues(species: string): ContactValues {
-  return { name: '', company: '', email: '', phone: '', species, quantity: '', message: '', privacy: false, website: '' };
+  return { name: '', company: '', email: '', phone: '', species, quantity: '', message: '', privacy: false };
+}
+
+function buildMailto(values: ContactValues): string {
+  const { fields } = fr.form;
+  const species = products.find((p) => p.slug === values.species)?.nameFr ?? fr.form.otherSpecies;
+  const name = values.name.trim();
+  const optional = (value: string) => value.trim() || '-';
+  const body = [
+    fr.form.mailIntro,
+    '',
+    values.message.trim(),
+    '',
+    '---',
+    `${fields.name} : ${name}`,
+    `${fields.company} : ${optional(values.company)}`,
+    `${fields.email} : ${values.email.trim()}`,
+    `${fields.phone} : ${optional(values.phone)}`,
+    `${fields.species} : ${species}`,
+    `${fields.quantity} : ${optional(values.quantity)}`,
+  ].join('\r\n');
+  const subject = fr.form.mailSubject(species, name);
+  return `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 interface ContactFormProps {
@@ -36,20 +54,17 @@ export default function ContactForm({ initialSpecies = '' }: ContactFormProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [shakeSignal, setShakeSignal] = useState(0);
-  const [status, setStatus] = useState<Status>('idle');
-  const [successMessage, setSuccessMessage] = useState('');
-  const [toast, setToast] = useState<string | null>(null);
-  const closeToast = useCallback(() => setToast(null), []);
+  const [sent, setSent] = useState(false);
 
-  const update = <K extends keyof ContactValues>(name: K, value: ContactValues[K]) => {
+  const update = <K extends FieldName>(name: K, value: ContactValues[K]) => {
     const next = { ...values, [name]: value };
     setValues(next);
-    if (name !== 'website' && touched[name as FieldName]) {
-      setErrors((current) => ({ ...current, [name]: validateField(name as FieldName, next) }));
+    if (touched[name]) {
+      setErrors((current) => ({ ...current, [name]: validateField(name, next) }));
     }
   };
 
-  const onText = (name: Exclude<keyof ContactValues, 'privacy'>) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  const onText = (name: Exclude<FieldName, 'privacy'>) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     update(name, event.target.value);
 
   const onBlur = (name: FieldName) => () => {
@@ -57,10 +72,8 @@ export default function ContactForm({ initialSpecies = '' }: ContactFormProps) {
     setErrors((prev) => ({ ...prev, [name]: validateField(name, values) }));
   };
 
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (status === 'submitting') return;
-
     const found = validateAll(values);
     setErrors(found);
     setTouched(Object.fromEntries(fieldOrder.map((name) => [name, true])));
@@ -71,33 +84,8 @@ export default function ContactForm({ initialSpecies = '' }: ContactFormProps) {
       return;
     }
 
-    setStatus('submitting');
-    const body = new FormData();
-    (Object.keys(values) as (keyof ContactValues)[]).forEach((key) => {
-      const value = values[key];
-      body.append(key, typeof value === 'boolean' ? (value ? '1' : '') : value);
-    });
-
-    try {
-      const response = await fetch(site.contactEndpoint, {
-        method: 'POST',
-        body,
-        headers: { Accept: 'application/json' },
-      });
-      const isJson = response.headers.get('content-type')?.includes('application/json') ?? false;
-      const data: unknown = isJson ? await response.json() : null;
-
-      if (isContactResponse(data) && data.success && response.ok) {
-        setSuccessMessage(data.message || fr.form.successFallback);
-        setStatus('success');
-        return;
-      }
-      setToast(isContactResponse(data) && data.message ? data.message : fr.form.errors.server);
-      setStatus('idle');
-    } catch {
-      setToast(fr.form.errors.network);
-      setStatus('idle');
-    }
+    window.location.href = buildMailto(values);
+    setSent(true);
   };
 
   const reset = () => {
@@ -105,17 +93,16 @@ export default function ContactForm({ initialSpecies = '' }: ContactFormProps) {
     setErrors({});
     setTouched({});
     setShakeSignal(0);
-    setStatus('idle');
+    setSent(false);
   };
 
   const shown = (name: FieldName) => (touched[name] ? errors[name] : undefined);
-  const submitting = status === 'submitting';
 
   return (
     <div>
       <AnimatePresence mode="wait" initial={false}>
-        {status === 'success' ? (
-          <SuccessMessage key="succes" message={successMessage} onReset={reset} />
+        {sent ? (
+          <SuccessMessage key="succes" onReset={reset} />
         ) : (
           <motion.form
             key="formulaire"
@@ -123,7 +110,6 @@ export default function ContactForm({ initialSpecies = '' }: ContactFormProps) {
             onSubmit={onSubmit}
             className="grid gap-5 sm:grid-cols-2"
             exit={{ opacity: 0, y: -12 }}
-            aria-busy={submitting}
           >
             <p className="text-sm text-ink-600 sm:col-span-2">{fr.form.requiredNote}</p>
 
@@ -225,19 +211,6 @@ export default function ContactForm({ initialSpecies = '' }: ContactFormProps) {
               onBlur={onBlur('message')}
             />
 
-            <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
-              <label htmlFor="contact-website">{fr.form.honeypot}</label>
-              <input
-                id="contact-website"
-                name="website"
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                value={values.website}
-                onChange={onText('website')}
-              />
-            </div>
-
             <FieldShell
               errorId="contact-privacy-erreur"
               error={shown('privacy')}
@@ -278,26 +251,20 @@ export default function ContactForm({ initialSpecies = '' }: ContactFormProps) {
             <div className="sm:col-span-2">
               <button
                 type="submit"
-                disabled={submitting}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-sun-500 px-8 py-3 font-semibold text-ink-900 shadow-glow-sun transition-colors hover:bg-sun-400 disabled:cursor-wait disabled:opacity-80 sm:w-auto"
+                aria-describedby="contact-submit-aide"
+                className="group inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-sun-500 px-8 py-3 font-semibold text-ink-900 shadow-glow-sun transition-colors hover:bg-sun-400 sm:w-auto"
               >
-                {submitting ? (
-                  <>
-                    <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-ink-900/30 border-t-ink-900" />
-                    {fr.form.submitting}
-                  </>
-                ) : (
-                  <>
-                    {fr.form.submit}
-                    <Icon name="arrow-right" size={18} />
-                  </>
-                )}
+                <Icon name="mail" size={18} />
+                {fr.form.submit}
+                <Icon name="arrow-right" size={18} className="transition-transform group-hover:translate-x-1" />
               </button>
+              <p id="contact-submit-aide" className="mt-3 text-sm text-ink-600">
+                {fr.form.submitHint}
+              </p>
             </div>
           </motion.form>
         )}
       </AnimatePresence>
-      <Toast message={toast} onClose={closeToast} />
     </div>
   );
 }

@@ -10,8 +10,7 @@ export const site = {
   countryCode: 'MA',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Temara%2C%20Maroc',
   logoPath: '/logo.png',
-  ogImagePath: '/og-image.jpg',
-  contactEndpoint: '/contact-handler.php',
+  ogImagePath: '/og-image.jpg',
 } as const;
 
 /**
