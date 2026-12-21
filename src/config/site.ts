@@ -5,6 +5,8 @@ export const site = {
   email: 'sales@jaginnov.com',
   phone: '+212 6 05 23 09 91',
   phoneHref: '+212605230991',
+  whatsappUrl:
+    'https://wa.me/212605230991?text=Bonjour%20JAG%20INNOV%2C%20je%20souhaite%20obtenir%20des%20informations%20ou%20un%20devis.',
   city: 'Temara',
   country: 'Maroc',
   countryCode: 'MA',

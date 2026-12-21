@@ -8,6 +8,7 @@ import Header from '@/components/layout/Header';
 import PageTransition from '@/components/layout/PageTransition';
 import Preloader from '@/components/layout/Preloader';
 import ScrollProgress from '@/components/layout/ScrollProgress';
+import WhatsAppButton from '@/components/layout/WhatsAppButton';
 import { fr } from '@/content/fr';
 import Home from '@/pages/Home';
 
@@ -48,6 +49,7 @@ export default function App() {
           <ScrollProgress />
           <CustomCursor />
           <Header />
+          <WhatsAppButton />
           <main id="contenu" tabIndex={-1} className="outline-none">
             <AnimatedRoutes />
           </main>
